@@ -1,0 +1,4 @@
+{
+  "code": "@Composable\nfun Greeting(name: String) {\n    Text(\"Hello $name\")\n}",
+  "context": "Simple Jetpack Compose greeting component"
+}
