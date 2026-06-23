@@ -4,6 +4,7 @@ from openai import OpenAI
 
 from app.core import Settings, get_settings
 from app.models import CodeReviewRequest, CodeReviewResult
+from app.prompts.code_review import CODE_REVIEW_INSTRUCTIONS, build_code_review_input
 
 
 class MissingOpenAIAPIKeyError(RuntimeError):
@@ -38,11 +39,8 @@ class OpenAIReviewClient:
     def generate_review(self, request: CodeReviewRequest) -> CodeReviewResult:
         response = self.client.responses.parse(
             model=self.model,
-            instructions=(
-                "You are an Android and Kotlin code review assistant. "
-                "Review only the submitted code and return structured findings."
-            ),
-            input=self._build_review_input(request),
+            instructions=CODE_REVIEW_INSTRUCTIONS,
+            input=build_code_review_input(request),
             text_format=CodeReviewResult,
             temperature=0.2,
         )
@@ -51,11 +49,3 @@ class OpenAIReviewClient:
             raise OpenAIReviewError("OpenAI did not return a structured review result.")
 
         return response.output_parsed
-
-    def _build_review_input(self, request: CodeReviewRequest) -> str:
-        parts = ["Review this Kotlin or Android code:", request.code]
-
-        if request.context:
-            parts.extend(["Additional context:", request.context])
-
-        return "\n\n".join(parts)

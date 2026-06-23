@@ -1,0 +1,30 @@
+from app.models import CodeReviewRequest
+from app.prompts.code_review import CODE_REVIEW_INSTRUCTIONS, build_code_review_input
+
+
+def test_code_review_instructions_define_assistant_role() -> None:
+    assert "Android and Kotlin code review assistant" in CODE_REVIEW_INSTRUCTIONS
+    assert "structured findings" in CODE_REVIEW_INSTRUCTIONS
+
+
+def test_build_code_review_input_includes_submitted_code() -> None:
+    request = CodeReviewRequest(code="fun Greeting() {}")
+
+    prompt_input = build_code_review_input(request)
+
+    assert "Review this Kotlin or Android code:" in prompt_input
+    assert "fun Greeting() {}" in prompt_input
+    assert "Additional context:" not in prompt_input
+
+
+def test_build_code_review_input_includes_optional_context() -> None:
+    request = CodeReviewRequest(
+        code="fun Greeting() {}",
+        context="Simple Compose function",
+    )
+
+    prompt_input = build_code_review_input(request)
+
+    assert "fun Greeting() {}" in prompt_input
+    assert "Additional context:" in prompt_input
+    assert "Simple Compose function" in prompt_input
