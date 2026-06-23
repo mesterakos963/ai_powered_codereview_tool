@@ -7,6 +7,15 @@ def test_code_review_instructions_define_assistant_role() -> None:
     assert "structured findings" in CODE_REVIEW_INSTRUCTIONS
 
 
+def test_code_review_instructions_include_safety_rules() -> None:
+    assert "Do not invent APIs" in CODE_REVIEW_INSTRUCTIONS
+    assert "Do not claim something is a bug" in CODE_REVIEW_INSTRUCTIONS
+    assert "lower confidence" in CODE_REVIEW_INSTRUCTIONS
+    assert "critical issues from style suggestions" in CODE_REVIEW_INSTRUCTIONS
+    assert "without repeating their values" in CODE_REVIEW_INSTRUCTIONS
+    assert "submitted code context" in CODE_REVIEW_INSTRUCTIONS
+
+
 def test_build_code_review_input_includes_submitted_code() -> None:
     request = CodeReviewRequest(code="fun Greeting() {}")
 
