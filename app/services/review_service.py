@@ -1,3 +1,4 @@
+from app.guardrails import validate_review_result
 from app.models import (
     CodeReviewRequest,
     CodeReviewResult,
@@ -14,9 +15,9 @@ class ReviewService:
 
     def review_code(self, request: CodeReviewRequest) -> CodeReviewResult:
         if self.review_client is not None:
-            return self.review_client.generate_review(request)
+            return validate_review_result(self.review_client.generate_review(request))
 
-        return CodeReviewResult(
+        result = CodeReviewResult(
             summary="Mock review completed for the submitted code.",
             overall_score=85,
             findings=[
@@ -31,3 +32,5 @@ class ReviewService:
                 )
             ],
         )
+
+        return validate_review_result(result)

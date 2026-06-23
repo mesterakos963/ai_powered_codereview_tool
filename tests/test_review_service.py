@@ -1,14 +1,24 @@
-from app.models import CodeReviewRequest, ReviewCategory, ReviewSeverity
+import pytest
+
+from app.guardrails import ReviewGuardrailError
+from app.models import (
+    CodeReviewRequest,
+    CodeReviewResult,
+    ReviewCategory,
+    ReviewFinding,
+    ReviewSeverity,
+)
 from app.services import ReviewService
 
 
 class FakeReviewClient:
-    def __init__(self):
+    def __init__(self, result=None):
         self.request = None
+        self.result = result
 
     def generate_review(self, request):
         self.request = request
-        return ReviewService().review_code(request)
+        return self.result or ReviewService().review_code(request)
 
 
 def test_review_service_returns_mock_review_result() -> None:
@@ -34,3 +44,24 @@ def test_review_service_delegates_to_review_client() -> None:
 
     assert review_client.request == request
     assert result.summary == "Mock review completed for the submitted code."
+
+
+def test_review_service_validates_review_client_result() -> None:
+    invalid_result = CodeReviewResult(
+        summary="Summary",
+        overall_score=80,
+        findings=[
+            ReviewFinding(
+                category=ReviewCategory.SECURITY,
+                severity=ReviewSeverity.CRITICAL,
+                problem="Problem",
+                suggestion="Suggestion",
+                confidence=0.4,
+            )
+        ],
+    )
+    review_client = FakeReviewClient(result=invalid_result)
+    service = ReviewService(review_client=review_client)
+
+    with pytest.raises(ReviewGuardrailError):
+        service.review_code(CodeReviewRequest(code="fun Greeting() {}"))
