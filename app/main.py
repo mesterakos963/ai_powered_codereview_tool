@@ -2,12 +2,15 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.api.review import router as review_router
+from app.core import Settings, get_settings
 
 
-def create_app() -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
     app = FastAPI(
-        title="AI Code Review Assistant",
-        version="0.1.0",
+        title=settings.app_name,
+        version=settings.app_version,
         description="Backend API for AI-assisted Android and Kotlin code reviews.",
     )
 
