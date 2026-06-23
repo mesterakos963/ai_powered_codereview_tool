@@ -1,3 +1,4 @@
+from app.knowledge import KnowledgeDocument
 from app.models import CodeReviewRequest
 
 CODE_REVIEW_INSTRUCTIONS = (
@@ -13,7 +14,10 @@ CODE_REVIEW_INSTRUCTIONS = (
 )
 
 
-def build_code_review_input(request: CodeReviewRequest) -> str:
+def build_code_review_input(
+    request: CodeReviewRequest,
+    knowledge_context: list[KnowledgeDocument] | None = None,
+) -> str:
     parts = [
         "Review this Kotlin or Android code:",
         request.code,
@@ -27,4 +31,19 @@ def build_code_review_input(request: CodeReviewRequest) -> str:
             ]
         )
 
+    if knowledge_context:
+        parts.extend(
+            [
+                "Relevant Android and Kotlin best practices:",
+                _format_knowledge_context(knowledge_context),
+            ]
+        )
+
     return "\n\n".join(parts)
+
+
+def _format_knowledge_context(documents: list[KnowledgeDocument]) -> str:
+    return "\n\n".join(
+        f"Source: {document.source}\nTitle: {document.title}\n{document.content}"
+        for document in documents
+    )

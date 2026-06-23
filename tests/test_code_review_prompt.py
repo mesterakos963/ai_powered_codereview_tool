@@ -1,3 +1,4 @@
+from app.knowledge import KnowledgeDocument
 from app.models import CodeReviewRequest
 from app.prompts.code_review import CODE_REVIEW_INSTRUCTIONS, build_code_review_input
 
@@ -37,3 +38,24 @@ def test_build_code_review_input_includes_optional_context() -> None:
     assert "fun Greeting() {}" in prompt_input
     assert "Additional context:" in prompt_input
     assert "Simple Compose function" in prompt_input
+
+
+def test_build_code_review_input_includes_knowledge_context() -> None:
+    request = CodeReviewRequest(code="fun Greeting() {}")
+    knowledge_context = [
+        KnowledgeDocument(
+            source="knowledge_base/jetpack_compose.md",
+            title="State and recomposition",
+            content="Use remember for local UI state.",
+        )
+    ]
+
+    prompt_input = build_code_review_input(
+        request,
+        knowledge_context=knowledge_context,
+    )
+
+    assert "Relevant Android and Kotlin best practices:" in prompt_input
+    assert "knowledge_base/jetpack_compose.md" in prompt_input
+    assert "State and recomposition" in prompt_input
+    assert "Use remember for local UI state." in prompt_input

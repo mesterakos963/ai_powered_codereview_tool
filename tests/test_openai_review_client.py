@@ -1,6 +1,7 @@
 import pytest
 
 from app.core import Settings
+from app.knowledge import KnowledgeDocument
 from app.models import CodeReviewRequest, CodeReviewResult
 from app.services.openai_review_client import (
     MissingOpenAIAPIKeyError,
@@ -91,6 +92,33 @@ def test_openai_review_client_generates_structured_review() -> None:
     assert sdk_client.responses.parse_kwargs["text_format"] is CodeReviewResult
     assert "fun Greeting() {}" in sdk_client.responses.parse_kwargs["input"]
     assert "Simple Compose function" in sdk_client.responses.parse_kwargs["input"]
+
+
+def test_openai_review_client_includes_knowledge_context() -> None:
+    expected_result = CodeReviewResult(
+        summary="Looks good overall.",
+        overall_score=90,
+        findings=[],
+    )
+    sdk_client = FakeSDKClient(output_parsed=expected_result)
+    client = OpenAIReviewClient(settings=Settings(), client=sdk_client)
+    request = CodeReviewRequest(code="fun Greeting() {}")
+    knowledge_context = [
+        KnowledgeDocument(
+            source="knowledge_base/jetpack_compose.md",
+            title="State and recomposition",
+            content="Use remember for local UI state.",
+        )
+    ]
+
+    client.generate_review(request, knowledge_context=knowledge_context)
+
+    assert "Relevant Android and Kotlin best practices:" in (
+        sdk_client.responses.parse_kwargs["input"]
+    )
+    assert "Use remember for local UI state." in (
+        sdk_client.responses.parse_kwargs["input"]
+    )
 
 
 def test_openai_review_client_raises_when_structured_output_is_missing() -> None:

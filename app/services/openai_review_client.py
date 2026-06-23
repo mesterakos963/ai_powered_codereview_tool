@@ -3,6 +3,7 @@ from typing import Any
 from openai import OpenAI
 
 from app.core import Settings, get_settings
+from app.knowledge import KnowledgeDocument
 from app.models import CodeReviewRequest, CodeReviewResult
 from app.prompts.code_review import CODE_REVIEW_INSTRUCTIONS, build_code_review_input
 
@@ -36,11 +37,18 @@ class OpenAIReviewClient:
 
         return self._client
 
-    def generate_review(self, request: CodeReviewRequest) -> CodeReviewResult:
+    def generate_review(
+        self,
+        request: CodeReviewRequest,
+        knowledge_context: list[KnowledgeDocument] | None = None,
+    ) -> CodeReviewResult:
         response = self.client.responses.parse(
             model=self.model,
             instructions=CODE_REVIEW_INSTRUCTIONS,
-            input=build_code_review_input(request),
+            input=build_code_review_input(
+                request,
+                knowledge_context=knowledge_context,
+            ),
             text_format=CodeReviewResult,
             temperature=0.2,
         )
